@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>เกมฝึกสมอง ประลองการหาร (สลับตำแหน่งได้)</title>
+    
+    <link rel="icon" type="image/png" href="https://img2.pic.in.th/pic/-1d866e1b6906965dd.png">
+    
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;600;700&display=swap" rel="stylesheet">
+
+    <style>
+        :root {
+            --primary-color: #4CAF50;
+            --secondary-color: #FF9800;
+            --correct-color: #8BC34A;
+            --wrong-color: #F44336;
+            --bg-color: #f5f5f5;
+            --text-color: #333;
+            --card-bg: #ffffff;
+        }
+
+        body {
+            font-family: 'Chakra Petch', sans-serif;
+           background-image: url('https://lh5.googleusercontent.com/d/1l2TR-m_FEQkDAva-HWbkKhR9zzL3pV7M');
+            background-size: cover;
+            color: var(--text-color);
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            text-align: center;
+            font-size: 1.1em;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        #game-container {
+            width: 100%;
+            max-width: 800px;
+            background-color: var(--card-bg);
+            border-radius: 20px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+            padding: 30px;
+            overflow: hidden;
+        }
+
+        .screen h1 {
+            color: var(--primary-color);
+            font-size: 2.5em;
+            margin-bottom: 20px;
+        }
+
+        .screen p {
+            font-size: 1.2em;
+            margin-bottom: 30px;
+        }
+
+        #student-selector-screen h2 {
+            color: var(--secondary-color);
+            margin-top: 20px;
+        }
+
+        /* --- ปุ่มสลับตำแหน่ง --- */
+        #shuffle-btn {
+            background-color: #2196F3; /* Blue */
+            margin-bottom: 10px;
+        }
+        #shuffle-btn:hover {
+            background-color: #1976D2;
+        }
+
+
+        #student-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+            gap: 15px;
+            margin-top: 20px;
+        }
+
+        .student-card {
+            aspect-ratio: 1 / 1;
+            background-color: var(--primary-color);
+            border-radius: 15px;
+            cursor: pointer;
+            transition: transform 0.3s, box-shadow 0.3s;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            perspective: 1000px;
+        }
+
+        .student-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 8px 20px rgba(76, 175, 80, 0.4);
+        }
+
+        .card-inner {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            transition: transform 0.6s;
+            transform-style: preserve-3d;
+        }
+        
+        .card-front, .card-back {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            -webkit-backface-visibility: hidden;
+            backface-visibility: hidden;
+            border-radius: 15px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .card-front {
+            background: linear-gradient(45deg, var(--primary-color), #FFC107);
+            color: white;
+            font-size: 2.5em;
+            font-weight: bold;
+        }
+
+        .card-back {
+            background-color: var(--card-bg);
+            transform: rotateY(180deg);
+            padding: 5px;
+        }
+        
+        .card-back img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            border-radius: 10px;
+        }
+
+        .student-card.flipped .card-inner {
+            transform: rotateY(180deg);
+        }
+
+        #hud {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            font-weight: 600;
+            font-size: 1.5em;
+        }
+
+        #score { color: var(--primary-color); }
+        #hearts { display: flex; gap: 10px; }
+        .heart {
+            font-size: 1.8em;
+            color: var(--wrong-color);
+            transition: transform 0.3s, opacity 0.3s;
+        }
+        .heart.broken {
+            transform: scale(0.8);
+            opacity: 0.3;
+        }
+
+        #question-text {
+            font-size: 2.5em;
+            font-weight: 700;
+            margin: 40px 0;
+            color: #333;
+        }
+
+        #answer-buttons {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 15px;
+        }
+
+        .btn {
+            background-color: var(--primary-color);
+            color: white;
+            border: none;
+            border-radius: 12px;
+            padding: 15px 20px;
+            font-family: 'Chakra Petch', sans-serif;
+            font-size: 1.2em;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease-in-out;
+            border: 3px solid transparent;
+        }
+
+        .btn:hover:not(:disabled) {
+            transform: translateY(-3px);
+            box-shadow: 0 6px 15px rgba(76, 175, 80, 0.3);
+        }
+
+        .btn:disabled {
+            cursor: not-allowed;
+            opacity: 0.7;
+        }
+
+        .btn.correct {
+            background-color: var(--correct-color);
+            border-color: #dcedc8;
+        }
+
+        .btn.wrong {
+            background-color: var(--wrong-color);
+            border-color: #ffcdd2;
+        }
+        
+        .control-btn {
+            background-color: var(--secondary-color);
+            color: white;
+            padding: 18px 40px;
+            font-size: 1.4em;
+        }
+        
+        .control-btn:hover {
+            background-color: #fb8c00;
+            box-shadow: 0 6px 15px rgba(255, 152, 0, 0.4);
+        }
+
+        #next-btn {
+            margin-top: 20px;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="game-container">
+        <div id="start-screen" class="screen">
+            <h1>เกมฝึกสมอง ประลองการหาร</h1>
+            <p>มาทดสอบฝีมือการหารเลขกันเถอะ!</p>
+            <button id="start-btn" class="btn control-btn">เริ่มเกม</button>
+        </div>
+
+        <div id="student-selector-screen" class="screen hidden">
+            <h1>สุ่มผู้ตอบคำถาม</h1>
+            <button id="shuffle-btn" class="btn">สลับตำแหน่ง</button>
+            <h2>ใครจะเป็นผู้โชคดี? คลิกเลือกแผ่นป้ายได้เลย!</h2>
+            <div id="student-grid"></div>
+        </div>
+
+        <div id="quiz-screen" class="screen hidden">
+            <div id="hud">
+                <div id="score">คะแนน: 0</div>
+                <div id="hearts"></div>
+            </div>
+            <p id="question-text"></p>
+            <div id="answer-buttons"></div>
+            <button id="next-btn" class="btn control-btn hidden">ข้อถัดไป</button>
+        </div>
+
+        <div id="end-screen" class="screen hidden">
+            <h1>จบเกมแล้ว!</h1>
+            <p id="final-score">คะแนนของคุณคือ: 0</p>
+            <button id="restart-btn" class="btn control-btn">เล่นอีกครั้ง</button>
+        </div>
+    </div>
+    
+    <audio id="correct-sound" src="https://www.myinstants.com/media/sounds/aimkhanaamuue-phiiely.mp3" preload="auto"></audio>
+    <audio id="wrong-sound" src="https://www.myinstants.com/media/sounds/naom-naakh-m.mp3" preload="auto"></audio>
+    
+    <script>
+    const studentImageUrls = [
+        'https://lh5.googleusercontent.com/d/1SZ6NOUsF39unPbvhuvUzf-XpVGbzzZhy', 'https://lh5.googleusercontent.com/d/1prznnRfHTp-UzHwz8Sg_pJ6hEMDmWlqL',
+        'https://lh5.googleusercontent.com/d/1wrkn1hpLdwfkPNvlGTB_lg2zqH8NNXll', 'https://lh5.googleusercontent.com/d/1xiw17M48bsjEj7wNz7plLSiC0ndDUEv5',
+        'https://lh5.googleusercontent.com/d/1xiw17M48bsjEj7wNz7plLSiC0ndDUEv5', 'https://lh5.googleusercontent.com/d/1HQv1FGsgqQit9QVYyGMvyFt5SSRzUod9',
+        'https://lh5.googleusercontent.com/d/1XiRWWMi5laCJ54vbIJbt6QSm09O6ISBI', 'https://lh5.googleusercontent.com/d/1Dh3OUP9DQZdgF1RDp73n7fS04-rWj5ss',
+        'https://lh5.googleusercontent.com/d/1kuQwIQRyCxdjuAGgXrie0XWhE3XIBqav', 'https://lh5.googleusercontent.com/d/1wJIndsOIfSy_GWHCBxiR7LIFrsSAUUHo'
+    ];
+
+    const questions = [
+        { question: "26,800 ÷ 400 = ?", answers: [ { text: "67", correct: true }, { text: "76", correct: false }, { text: "60", correct: false }, { text: "670", correct: false } ] },
+        { question: "22,405 ÷ 200 = ?", answers: [ { text: "112", correct: false }, { text: "112 เศษ 5", correct: true }, { text: "110 เศษ 5", correct: false }, { text: "121 เศษ 2", correct: false } ] },
+        { question: "48,600 ÷ 300 = ?", answers: [ { text: "126", correct: false }, { text: "160", correct: false }, { text: "162", correct: true }, { text: "152", correct: false } ] },
+        { question: "53,208 ÷ 700 = ?", answers: [ { text: "76", correct: false }, { text: "70 เศษ 8", correct: false }, { text: "78 เศษ 6", correct: false }, { text: "76 เศษ 8", correct: true } ] },
+        { question: "60,575 ÷ 302 = ?", answers: [ { text: "200 เศษ 175", correct: true }, { text: "200", correct: false }, { text: "201 เศษ 173", correct: false }, { text: "199 เศษ 175", correct: false } ] },
+        { question: "70,949 ÷ 408 = ?", answers: [ { text: "173", correct: false }, { text: "173 เศษ 365", correct: true }, { text: "170 เศษ 365", correct: false }, { text: "173 เศษ 265", correct: false } ] },
+        { question: "333,750 ÷ 625 = ?", answers: [ { text: "543", correct: false }, { text: "530", correct: false }, { text: "534", correct: true }, { text: "434", correct: false } ] },
+        { question: "515,568 ÷ 524 = ?", answers: [ { text: "983", correct: false }, { text: "980 เศษ 476", correct: false }, { text: "983 เศษ 376", correct: false }, { text: "983 เศษ 476", correct: true } ] }
+    ];
+
+    const startBtn = document.getElementById('start-btn');
+    const restartBtn = document.getElementById('restart-btn');
+    const nextBtn = document.getElementById('next-btn');
+    const shuffleBtn = document.getElementById('shuffle-btn'); // ประกาศตัวแปรปุ่ม shuffle
+    
+    const startScreen = document.getElementById('start-screen');
+    const studentSelectorScreen = document.getElementById('student-selector-screen');
+    const quizScreen = document.getElementById('quiz-screen');
+    const endScreen = document.getElementById('end-screen');
+
+    const scoreEl = document.getElementById('score');
+    const heartsEl = document.getElementById('hearts');
+    const questionTextEl = document.getElementById('question-text');
+    const answerButtonsEl = document.getElementById('answer-buttons');
+    const finalScoreEl = document.getElementById('final-score');
+    const studentGridEl = document.getElementById('student-grid');
+
+    const correctSound = document.getElementById('correct-sound');
+    const wrongSound = document.getElementById('wrong-sound');
+
+    let currentQuestionIndex, score, hearts;
+    let shuffledQuestions = [];
+
+    function startGame() {
+        startScreen.classList.add('hidden');
+        endScreen.classList.add('hidden');
+        
+        currentQuestionIndex = 0;
+        score = 0;
+        hearts = 3;
+        shuffledQuestions = [...questions].sort(() => Math.random() - 0.5);
+        
+        updateHUD();
+        showStudentSelector();
+    }
+
+    function showStudentSelector() {
+        quizScreen.classList.add('hidden');
+        studentSelectorScreen.classList.remove('hidden');
+        nextBtn.classList.add('hidden');
+        
+        // สลับและวาดแผ่นป้ายครั้งแรก
+        drawShuffledStudentGrid();
+    }
+
+    // ฟังก์ชันสำหรับวาดแผ่นป้ายนักเรียนที่สลับตำแหน่งแล้ว
+    function drawShuffledStudentGrid() {
+        studentGridEl.innerHTML = ''; // เคลียร์แผ่นป้ายเก่า
+        const shuffledStudents = [...studentImageUrls].sort(() => Math.random() - 0.5);
+
+        shuffledStudents.forEach((url) => {
+            const card = document.createElement('div');
+            card.classList.add('student-card');
+            
+            card.innerHTML = `
+                <div class="card-inner">
+                    <div class="card-front">?</div>
+                    <div class="card-back">
+                        <img src="${url}" alt="Student" onerror="this.src='https://i.imgur.com/8106Iay.png';">
+                    </div>
+                </div>
+            `;
+            
+            card.addEventListener('click', () => {
+                if (document.querySelector('.student-card.flipped')) return;
+                
+                card.classList.add('flipped');
+                document.querySelectorAll('.student-card').forEach(c => { c.style.pointerEvents = 'none'; });
+                shuffleBtn.style.pointerEvents = 'none'; // ปิดปุ่ม shuffle หลังเลือก
+                
+                setTimeout(() => {
+                    setNextQuestion();
+                }, 2500);
+            }, { once: true });
+            studentGridEl.appendChild(card);
+        });
+        shuffleBtn.style.pointerEvents = 'auto'; // เปิดปุ่ม shuffle ให้กดได้
+    }
+
+    function setNextQuestion() {
+        studentSelectorScreen.classList.add('hidden');
+        quizScreen.classList.remove('hidden');
+        resetState();
+        showQuestion(shuffledQuestions[currentQuestionIndex]);
+    }
+
+    function showQuestion(question) {
+        questionTextEl.innerText = question.question;
+        const shuffledAnswers = [...question.answers].sort(() => Math.random() - 0.5);
+
+        shuffledAnswers.forEach(answer => {
+            const button = document.createElement('button');
+            button.innerText = answer.text;
+            button.classList.add('btn');
+            if (answer.correct) {
+                button.dataset.correct = answer.correct;
+            }
+            button.addEventListener('click', selectAnswer);
+            answerButtonsEl.appendChild(button);
+        });
+    }
+
+    function resetState() {
+        nextBtn.classList.add('hidden');
+        while (answerButtonsEl.firstChild) {
+            answerButtonsEl.removeChild(answerButtonsEl.firstChild);
+        }
+    }
+
+    function selectAnswer(e) {
+        const selectedButton = e.target;
+        const correct = selectedButton.dataset.correct === "true";
+
+        Array.from(answerButtonsEl.children).forEach(button => {
+            button.disabled = true;
+            if(button.dataset.correct === "true"){
+                button.classList.add('correct');
+            } else if (button === selectedButton){
+                button.classList.add('wrong');
+            }
+        });
+
+        if (correct) {
+            score += 10;
+            correctSound.currentTime = 0;
+            correctSound.play();
+        } else {
+            score -= 1;
+            hearts--;
+            wrongSound.currentTime = 0;
+            wrongSound.play();
+        }
+
+        updateHUD();
+        nextBtn.classList.remove('hidden');
+    }
+
+    function handleNextButtonClick() {
+        currentQuestionIndex++;
+        if (hearts <= 0 || currentQuestionIndex >= shuffledQuestions.length) {
+            endGame();
+        } else {
+            showStudentSelector();
+        }
+    }
+
+    function updateHUD() {
+        scoreEl.innerText = `คะแนน: ${score}`;
+        heartsEl.innerHTML = '';
+        for (let i = 0; i < 3; i++) {
+            const heart = document.createElement('span');
+            heart.innerText = '❤️';
+            heart.classList.add('heart');
+            if (i >= hearts) {
+                heart.classList.add('broken');
+            }
+            heartsEl.appendChild(heart);
+        }
+    }
+    
+    function endGame() {
+        quizScreen.classList.add('hidden');
+        endScreen.classList.remove('hidden');
+        finalScoreEl.innerText = `คะแนนสุดท้ายของคุณคือ: ${score}`;
+    }
+
+    startBtn.addEventListener('click', startGame);
+    restartBtn.addEventListener('click', startGame);
+    nextBtn.addEventListener('click', handleNextButtonClick);
+    shuffleBtn.addEventListener('click', drawShuffledStudentGrid); // เพิ่ม event listener ให้ปุ่ม shuffle
+
+    </script>
+</body>
+</html>
